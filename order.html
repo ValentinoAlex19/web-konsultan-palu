@@ -61,12 +61,19 @@
         .btn-edit-item:hover { background:#bae6fd; }
         .btn-del-item { background:none; border:none; color:#dc2626; font-size:1.1rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1; }
         .btn-del-item:hover { background-color:#fee2e2; }
-        .sync-bar { display:flex; gap:8px; background:#f1f5f9; padding:10px; border-radius:6px; margin-bottom:12px; align-items:center; flex-wrap:wrap; }
-        .sync-mode { width:auto; padding:8px; font-weight:600; font-size:.8rem; background:#fff; border:1px solid var(--bdr); border-radius:4px; }
-        .btn-sync { background:#0284c7; color:#fff; border:none; padding:8px 14px; border-radius:4px; font-weight:600; font-size:.8rem; cursor:pointer; white-space:nowrap; }
+
+        /* Bar Pencarian Cepat & Sortir AO Marketing */
+        .sync-bar { display:flex; flex-direction:column; gap:8px; background:#f1f5f9; padding:12px; border-radius:6px; margin-bottom:10px; }
+        .sync-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; width:100%; }
+        .sync-mode { width:auto; min-width:175px; padding:8px 10px; font-weight:600; font-size:.82rem; background:#fff; border:1px solid var(--bdr); border-radius:5px; }
+        .sync-input { flex:1; min-width:180px; }
+        .btn-sync { background:#0284c7; color:#fff; border:none; padding:9px 14px; border-radius:5px; font-weight:600; font-size:.82rem; cursor:pointer; white-space:nowrap; }
         .btn-sync:hover { background:#0369a1; }
+        .btn-sync:disabled { background:#94a3b8; cursor:wait; }
         .btn-reset { background:#475569; }
         .btn-reset:hover { background:#334155; }
+        .search-status { font-size:.78rem; color:#475569; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; }
+        .ao-badge { display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; padding:1px 6px; border-radius:4px; font-weight:700; font-size:.74rem; }
         
         /* Modal General & Detail */
         .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:999; justify-content:center; align-items:center; padding:15px; }
@@ -142,8 +149,10 @@
             .container { padding:0 10px; }
             .card, .doc-sec, .queue-box { padding:14px; }
             input, select, textarea { font-size:16px; /* Cegah auto-zoom layar HP */ }
-            .sync-bar { flex-direction:column; align-items:stretch; }
-            .sync-mode { width:100%; }
+            .sync-row { flex-direction:column; align-items:stretch; }
+            .sync-mode, .sync-input { width:100%; min-width:0; }
+            .sync-btn-row { flex-direction:row; }
+            .sync-btn-row button { flex:1; padding:10px 8px; }
             .modal-btn-bar { flex-direction:column; align-items:stretch; }
             .modal-dl-group, .modal-act-group { width:100%; }
             .modal-dl-group button, .modal-act-group button { flex:1; text-align:center; padding:10px; }
@@ -166,7 +175,6 @@
         .db-link-icon:hover {
             background: #dcfce7;
         }
-
     </style>
 </head>
 <body>
@@ -231,7 +239,7 @@
             <div class="form-row">
                 <div class="form-group" style="flex:1.5">
                     <label>Nama AO / Marketing Pengaju (Ketik Manual)</label>
-                    <input type="text" id="aoMarketing" placeholder="Ketik nama AO Bank/Mitra atau Marketing (Kosongkan jika nasabah langsung)">
+                    <input type="text" id="aoMarketing" list="aoSuggestions" placeholder="Ketik nama AO Bank/Mitra atau Marketing (Kosongkan jika nasabah langsung)">
                 </div>
                 <div class="form-group" style="max-width:220px;">
                     <label>Mata Uang (Kurs) *</label>
@@ -394,21 +402,36 @@
             <button onclick="clearQ()" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:.8rem;font-weight:700">Hapus Seluruh Riwayat Perangkat Ini</button>
         </div>
 
-        <!-- Notes Pemeliharaan & Arsip Data -->
+        <!-- Notes Penyimpanan Data -->
         <div class="archive-notice">
-            <strong>Catatan Arsip & Pemeliharaan Data:</strong> Demi efisiensi sistem dan keamanan informasi, data pengajuan di database <em>cloud</em> diarsipkan secara berkala setiap 6 bulan oleh Tim KBRU Palu; apabila riwayat di perangkat ini sudah dihapus dan data <em>cloud</em> telah diarsipkan (misal: pengajuan Januari–Juni tidak lagi terbaca di sistem mulai Juli), data tidak dapat ditarik kembali via pencarian nomor WhatsApp kecuali data tersebut belum dihapus dari daftar antrean pada perangkat (ponsel atau laptop) yang digunakan saat pengajuan awal, sehingga Anda disarankan langsung menghubungi tim operasional KBRU Cabang Palu jika memerlukan salinan data lampau untuk perpanjangan atau penerbitan polis.
+            <strong>Catatan Penyimpanan Data:</strong> Seluruh data pengajuan disimpan secara utuh di database <em>cloud</em> KBRU Cabang Palu tanpa penghapusan otomatis berkala (pengelolaan <em>backup</em> dilakukan langsung melalui Database Spreadsheet). Ketik beberapa huruf awal nama klien, angka awal nomor WhatsApp, atau filter <strong>AO Marketing</strong> untuk langsung memunculkan dan menyortir data yang dicari.
         </div>
+
+        <datalist id="aoSuggestions"></datalist>
 
         <div class="sync-bar">
-            <select id="searchMode" class="sync-mode">
-                <option value="phone">Cari via No. WhatsApp</option>
-                <option value="name">Cari via Nama Lengkap</option>
-            </select>
-            <input type="text" id="syncQuery" placeholder="Ketik nomor WA lengkap (min 10 digit) atau nama lengkap..." style="flex:1">
-            <button type="button" class="btn-sync" onclick="filterOrFetchHistory()">Cari / Tarik Riwayat</button>
-            <button type="button" class="btn-sync btn-reset" onclick="resetQueueView()">Tampilkan Semua</button>
+            <div class="sync-row">
+                <select id="searchMode" class="sync-mode" onchange="handleLiveSearchInput()">
+                    <option value="phone">Cari via No. WhatsApp</option>
+                    <option value="name">Cari via Nama Klien</option>
+                </select>
+                <input type="text" id="syncQuery" class="sync-input" placeholder="Ketik beberapa angka awal WA atau huruf awal nama..." oninput="handleLiveSearchInput()" onkeydown="handleSearchKeydown(event)">
+            </div>
+            <div class="sync-row">
+                <input type="text" id="aoFilterQuery" class="sync-input" list="aoSuggestions" placeholder="Filter AO Marketing (opsional, ketik nama AO)..." oninput="handleLiveSearchInput()" onkeydown="handleSearchKeydown(event)">
+                <select id="sortOrder" class="sync-mode" onchange="applyCurrentSortOnly()">
+                    <option value="ao_asc">Urutkan: AO Marketing (A-Z)</option>
+                    <option value="newest">Urutkan: Terbaru</option>
+                    <option value="name_asc">Urutkan: Nama Klien (A-Z)</option>
+                </select>
+                <div class="sync-row sync-btn-row" style="width:auto;flex:0 0 auto;">
+                    <button type="button" id="btnSyncCloud" class="btn-sync" onclick="filterOrFetchHistory()">Cari / Tarik Riwayat</button>
+                    <button type="button" class="btn-sync btn-reset" onclick="resetQueueView()">Tampilkan Semua</button>
+                </div>
+            </div>
         </div>
 
+        <div id="searchStatusInfo" class="search-status"></div>
         <div id="qList"><span style="font-size:.8rem;color:var(--mut);font-style:italic">Belum ada antrean tersimpan di perangkat ini.</span></div>
     </div>
 </div>
@@ -469,6 +492,8 @@
     let editOriginalTime = "";
     let pendingPayload = null;
     let activeModalData = null;
+    let cloudSearchTimer = null;
+    let searchRequestSeq = 0;
 
     const val = id => document.getElementById(id)?.value?.trim() || "";
 
@@ -480,10 +505,23 @@
         })[m]);
     }
 
+    // Normalisasi awalan nomor WA (628... disamakan dengan 08... untuk pencarian)
+    function normalizePhonePrefix(phoneStr) {
+        let digits = String(phoneStr || "").replace(/[^0-9]/g, '');
+        if (digits.startsWith("62")) {
+            digits = "0" + digits.slice(2);
+        }
+        return digits;
+    }
+
+    function getItemAO(item) {
+        const ao = item?.ao || (item?.details && item.details["AO Marketing"]) || "-";
+        return String(ao).trim() || "-";
+    }
+
     // 1. Parser & Formatter Pemisah Ribuan Otomatis (Titik) & Desimal Manual (Koma)
     function cleanNumericString(str) {
         if (!str) return "";
-        // Jika string diawali kode mata uang seperti "IDR 1.000.000", buang kode mata uangnya dulu
         let stripped = String(str).replace(/^[A-Z]{3}\s+/i, '');
         let cleaned = stripped.replace(/[^0-9,]/g, '');
         const parts = cleaned.split(',');
@@ -599,6 +637,27 @@
                 <div class="form-group"><input type="text" class="t-ves" placeholder="Nama Kapal / Plat Truk" value="${escapeHtml(vesVal)}"></div>
             </div>`;
         box.appendChild(card);
+    }
+
+    function restoreTransit(lob, summaryStr) {
+        const box = document.getElementById("boxTransit" + lob);
+        if (!box) return;
+        box.innerHTML = "";
+        const raw = String(summaryStr || "");
+        const regex = /\[Segmen\s+\d+:\s*(.*?)\s*->\s*(.*?)\s*via\s*(.*?)\s*\((.*?)\)\]/g;
+        let match;
+        let count = 0;
+        while ((match = regex.exec(raw)) !== null) {
+            const fromV = match[1] === "-" ? "" : match[1];
+            const toV = match[2] === "-" ? "" : match[2];
+            const modeV = match[3] || "Laut (Kapal/Tongkang)";
+            const vesV = match[4] === "Armada Belum Diisi" ? "" : match[4];
+            addTransit(lob, fromV, toV, modeV, vesV);
+            count++;
+        }
+        if (count === 0) {
+            addTransit(lob);
+        }
     }
 
     function getTransitSummary(lob) {
@@ -897,6 +956,7 @@
             const q = JSON.parse(localStorage.getItem("kbru_q") || "[]");
             q.unshift(payload);
             localStorage.setItem("kbru_q", JSON.stringify(q));
+            refreshAOSuggestions();
             resetQueueView();
         } catch(err) {
             console.error("Local queue error:", err);
@@ -945,7 +1005,7 @@
         document.getElementById("clientName").value = item.client || "";
         document.getElementById("clientPhone").value = item.contact || "";
         document.getElementById("clientEmail").value = item.email && item.email !== "-" ? item.email : "";
-        const savedAO = item.ao || dt["AO Marketing"] || "";
+        const savedAO = getItemAO(item);
         document.getElementById("aoMarketing").value = savedAO !== "-" ? savedAO : "";
         document.getElementById("notes").value = (item.notes || "").replace(/\[REVISI dari pengajuan:.*?\]\s*/g, '');
 
@@ -987,6 +1047,7 @@
             document.getElementById("mopLimit").value = formatAmountOutput(dt["Limit per Shipment"]);
             document.getElementById("mopTurnover").value = formatAmountOutput(dt["Estimasi Turnover/Thn"]);
             document.getElementById("mopLoss").value = dt["Loss Record 3 Thn"] || "NIL (Tanpa Klaim)";
+            restoreTransit("MOP", dt["Rute & Moda Transit"]);
         } else if (item.lob === "MCI") {
             document.getElementById("mciCap").value = dt["Kepentingan"] || "Seller";
             document.getElementById("mciAddr").value = dt["Alamat Kantor"] !== "-" ? (dt["Alamat Kantor"] || "") : "";
@@ -997,6 +1058,7 @@
             document.getElementById("mciETD").value = dt["ETD (Jadwal Kirim)"] !== "-" ? (dt["ETD (Jadwal Kirim)"] || "") : "";
             document.getElementById("mciCont").value = dt["No. Container"] !== "-" ? (dt["No. Container"] || "") : "";
             document.getElementById("mciLoss").value = dt["Loss Record 3 Thn"] || "NIL (Tanpa Klaim)";
+            restoreTransit("MCI", dt["Rute & Moda Transit"]);
         } else if (item.lob === "LAINNYA") {
             document.getElementById("othLobName").value = dt["Jenis Asuransi (LOB)"] && dt["Jenis Asuransi (LOB)"] !== "-" ? dt["Jenis Asuransi (LOB)"] : "";
             document.getElementById("othDetails").value = dt["Rincian Detail Objek & Permohonan"] && dt["Rincian Detail Objek & Permohonan"] !== "-" ? dt["Rincian Detail Objek & Permohonan"] : "";
@@ -1013,94 +1075,225 @@
         document.getElementById("btnCancelEditBottom").style.display = "none";
     }
 
-    function filterOrFetchHistory() {
+    // 4. Pencarian Instan (0 Detik) + Tarik Database Cloud (Awalan Huruf/Angka & Sortir AO Marketing)
+    function refreshAOSuggestions(extraList = []) {
+        const dl = document.getElementById("aoSuggestions");
+        if (!dl) return;
+        const localQ = JSON.parse(localStorage.getItem("kbru_q") || "[]");
+        const setAO = new Set();
+        [...localQ, ...extraList].forEach(item => {
+            const ao = getItemAO(item);
+            if (ao && ao !== "-") setAO.add(ao);
+        });
+        dl.innerHTML = Array.from(setAO)
+            .sort((a, b) => a.localeCompare(b, 'id'))
+            .map(ao => `<option value="${escapeHtml(ao)}"></option>`)
+            .join("");
+    }
+
+    function filterItemsByCriteria(list, mode, query, aoFilter) {
+        const cleanQuery = String(query || "").trim();
+        const lowerQuery = cleanQuery.toLowerCase();
+        const normQueryPhone = normalizePhonePrefix(cleanQuery);
+        const lowerAO = String(aoFilter || "").trim().toLowerCase();
+
+        return list.filter(item => {
+            let matchQuery = true;
+            if (cleanQuery !== "") {
+                if (mode === "phone") {
+                    const normItemPhone = normalizePhonePrefix(item.contact);
+                    matchQuery = normQueryPhone.length > 0 && normItemPhone.startsWith(normQueryPhone);
+                } else {
+                    const clientLower = String(item.client || "").trim().toLowerCase();
+                    matchQuery = clientLower.startsWith(lowerQuery);
+                }
+            }
+
+            let matchAO = true;
+            if (lowerAO !== "") {
+                const itemAO = getItemAO(item).toLowerCase();
+                matchAO = itemAO.includes(lowerAO);
+            }
+
+            return matchQuery && matchAO;
+        });
+    }
+
+    function sortQueueList(list) {
+        const sortBy = val("sortOrder") || "ao_asc";
+        const arr = [...list];
+        if (sortBy === "ao_asc") {
+            arr.sort((a, b) => {
+                const aoA = getItemAO(a).toLowerCase();
+                const aoB = getItemAO(b).toLowerCase();
+                const emptyA = aoA === "-" || aoA === "";
+                const emptyB = aoB === "-" || aoB === "";
+                if (emptyA && !emptyB) return 1;
+                if (!emptyA && emptyB) return -1;
+                const cmpAO = aoA.localeCompare(aoB, 'id');
+                if (cmpAO !== 0) return cmpAO;
+                return String(a.client || "").localeCompare(String(b.client || ""), 'id');
+            });
+        } else if (sortBy === "name_asc") {
+            arr.sort((a, b) => String(a.client || "").localeCompare(String(b.client || ""), 'id'));
+        }
+        return arr;
+    }
+
+    function setSearchStatus(htmlMsg) {
+        const el = document.getElementById("searchStatusInfo");
+        if (el) el.innerHTML = htmlMsg;
+    }
+
+    function handleSearchKeydown(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            filterOrFetchHistory();
+        }
+    }
+
+    function applyCurrentSortOnly() {
+        const current = window.activeQueueData || JSON.parse(localStorage.getItem("kbru_q") || "[]");
+        const sorted = sortQueueList(current);
+        renderQ(sorted);
+    }
+
+    // Filter lokal 0 detik saat mengetik + auto tarik dari cloud setelah jeda singkat
+    function handleLiveSearchInput() {
         const mode = val("searchMode");
         const query = val("syncQuery");
+        const aoFilter = val("aoFilterQuery");
 
-        if (!query) {
-            alert(mode === "phone" ? "Harap masukkan nomor WhatsApp lengkap!" : "Harap masukkan Nama Lengkap tertanggung!");
+        if (cloudSearchTimer) {
+            clearTimeout(cloudSearchTimer);
+            cloudSearchTimer = null;
+        }
+
+        const localQ = JSON.parse(localStorage.getItem("kbru_q") || "[]");
+
+        if (!query && !aoFilter) {
+            const sortedAll = sortQueueList(localQ);
+            renderQ(sortedAll);
+            setSearchStatus(sortedAll.length ? `<span>Menampilkan seluruh <strong>${sortedAll.length}</strong> riwayat di perangkat ini.</span>` : "");
             return;
         }
 
-        if (mode === "phone") {
-            const cleanPhone = query.replace(/[^0-9]/g, '');
-            if (cleanPhone.length < 10) {
-                alert("Untuk keamanan privasi, pencarian nomor WhatsApp wajib memasukkan nomor lengkap minimal 10 digit!");
-                return;
-            }
-        } else {
-            if (query.trim().length < 3) {
-                alert("Harap masukkan nama lengkap tertanggung secara jelas (minimal 3 karakter)!");
-                return;
-            }
+        // 1. Tampilkan hasil lokal dalam 0 detik
+        const localMatches = sortQueueList(filterItemsByCriteria(localQ, mode, query, aoFilter));
+        renderQ(localMatches);
+        setSearchStatus(`<span>Ditemukan <strong>${localMatches.length}</strong> data di perangkat. Menyinkronkan dengan database <em>cloud</em>...</span>`);
+
+        // 2. Tarik otomatis dari database cloud setelah jeda 450ms (mencegah spam request saat mengetik cepat)
+        cloudSearchTimer = setTimeout(() => {
+            fetchHistoryFromCloud(true);
+        }, 450);
+    }
+
+    function filterOrFetchHistory() {
+        const query = val("syncQuery");
+        const aoFilter = val("aoFilterQuery");
+
+        if (cloudSearchTimer) {
+            clearTimeout(cloudSearchTimer);
+            cloudSearchTimer = null;
         }
 
-        const btn = document.querySelector(".btn-sync");
-        btn.innerText = "Mencari...";
-        btn.disabled = true;
+        if (!query && !aoFilter) {
+            alert("Ketik minimal 1 huruf awal nama klien, angka awal nomor WhatsApp, atau nama AO Marketing!");
+            document.getElementById("syncQuery").focus();
+            return;
+        }
+
+        fetchHistoryFromCloud(false);
+    }
+
+    function fetchHistoryFromCloud(isAutoLive = false) {
+        const mode = val("searchMode");
+        const query = val("syncQuery");
+        const aoFilter = val("aoFilterQuery");
+
+        if (!query && !aoFilter) return;
+
+        const reqId = ++searchRequestSeq;
+        const btn = document.getElementById("btnSyncCloud");
+        if (!isAutoLive && btn) {
+            btn.innerText = "Mencari...";
+            btn.disabled = true;
+        }
 
         let localQ = JSON.parse(localStorage.getItem("kbru_q") || "[]");
 
         fetch(SCRIPT_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ apiKey: API_KEY, action: "getHistory", mode: mode, query: query.trim() })
+            body: JSON.stringify({
+                apiKey: API_KEY,
+                action: "getHistory",
+                mode: mode,
+                query: query,
+                aoFilter: aoFilter
+            })
         })
         .then(res => res.json())
         .then(cloudData => {
+            // Abaikan respons lama jika pengguna sudah mengetik kata kunci baru
+            if (reqId !== searchRequestSeq) return;
+
             if (Array.isArray(cloudData) && cloudData.length > 0) {
                 cloudData.forEach(cItem => {
-                    const exists = localQ.some(loc => loc.time === cItem.time && loc.client === cItem.client);
-                    if (!exists) localQ.push(cItem);
-                });
-                localStorage.setItem("kbru_q", JSON.stringify(localQ));
-                renderQ(cloudData);
-                alert(`Ditemukan ${cloudData.length} data pengajuan yang cocok persis. Riwayat berhasil disinkronkan ke perangkat ini!`);
-            } else {
-                const localMatches = localQ.filter(item => {
-                    if (mode === "phone") {
-                        const cleanQ = query.replace(/[^0-9]/g, '');
-                        const p = (item.contact || "").replace(/[^0-9]/g, '');
-                        return p === cleanQ;
-                    } else {
-                        return (item.client || "").trim().toLowerCase() === query.trim().toLowerCase();
+                    const existingIdx = localQ.findIndex(loc =>
+                        String(loc.time) === String(cItem.time) &&
+                        String(loc.client).trim().toLowerCase() === String(cItem.client).trim().toLowerCase() &&
+                        String(loc.lob) === String(cItem.lob)
+                    );
+                    if (existingIdx === -1) {
+                        localQ.push(cItem);
+                    } else if (cItem.ao && cItem.ao !== "-") {
+                        localQ[existingIdx].ao = cItem.ao;
                     }
                 });
+                localStorage.setItem("kbru_q", JSON.stringify(localQ));
+                refreshAOSuggestions(cloudData);
 
+                const sortedCloud = sortQueueList(cloudData);
+                renderQ(sortedCloud);
+                setSearchStatus(`<span>Ditemukan <strong>${sortedCloud.length}</strong> data cocok dari database <em>cloud</em> (tersinkron ke perangkat ini).</span>`);
+            } else {
+                const localMatches = sortQueueList(filterItemsByCriteria(localQ, mode, query, aoFilter));
+                renderQ(localMatches);
                 if (localMatches.length > 0) {
-                    renderQ(localMatches);
+                    setSearchStatus(`<span>Ditemukan <strong>${localMatches.length}</strong> data dari riwayat perangkat ini.</span>`);
                 } else {
-                    alert(`Tidak ditemukan riwayat pengajuan dengan ${mode === 'phone' ? 'nomor WhatsApp' : 'nama'} '${query}'. Pastikan input Anda sudah lengkap dan benar.`);
+                    setSearchStatus(`<span style="color:#b91c1c;">Tidak ditemukan data yang cocok dengan kata kunci tersebut.</span>`);
                 }
             }
         })
         .catch(err => {
+            if (reqId !== searchRequestSeq) return;
             console.error("Fetch history error:", err);
-            const localMatches = localQ.filter(item => {
-                if (mode === "phone") {
-                    const cleanQ = query.replace(/[^0-9]/g, '');
-                    const p = (item.contact || "").replace(/[^0-9]/g, '');
-                    return p === cleanQ;
-                } else {
-                    return (item.client || "").trim().toLowerCase() === query.trim().toLowerCase();
-                }
-            });
-            if (localMatches.length > 0) {
-                renderQ(localMatches);
-            } else {
-                alert("Tidak ada data ditemukan di perangkat ini dan koneksi ke database cloud sedang terkendala.");
-            }
+            const localMatches = sortQueueList(filterItemsByCriteria(localQ, mode, query, aoFilter));
+            renderQ(localMatches);
+            setSearchStatus(`<span>Menampilkan <strong>${localMatches.length}</strong> data lokal (koneksi ke database <em>cloud</em> sedang terkendala).</span>`);
         })
         .finally(() => {
-            btn.innerText = "Cari / Tarik Riwayat";
-            btn.disabled = false;
+            if (!isAutoLive && btn) {
+                btn.innerText = "Cari / Tarik Riwayat";
+                btn.disabled = false;
+            }
         });
     }
 
     function resetQueueView() {
+        if (cloudSearchTimer) {
+            clearTimeout(cloudSearchTimer);
+            cloudSearchTimer = null;
+        }
+        searchRequestSeq++;
         document.getElementById("syncQuery").value = "";
-        const allData = JSON.parse(localStorage.getItem("kbru_q") || "[]");
+        document.getElementById("aoFilterQuery").value = "";
+        const allData = sortQueueList(JSON.parse(localStorage.getItem("kbru_q") || "[]"));
         renderQ(allData);
+        setSearchStatus(allData.length ? `<span>Menampilkan seluruh <strong>${allData.length}</strong> riwayat di perangkat ini.</span>` : "");
     }
 
     function renderQ(listData = null) {
@@ -1111,12 +1304,12 @@
         window.activeQueueData = q;
 
         if (!q.length) {
-            list.innerHTML = `<span style="font-size:.8rem;color:var(--mut);font-style:italic">Belum ada antrean tersimpan di perangkat ini.</span>`;
+            list.innerHTML = `<span style="font-size:.8rem;color:var(--mut);font-style:italic">Belum ada antrean yang ditampilkan.</span>`;
             return;
         }
 
         list.innerHTML = q.map((item, i) => {
-            const aoLabel = item.ao || (item.details && item.details["AO Marketing"]) || "-";
+            const aoLabel = getItemAO(item);
             return `
             <div class="queue-item" onclick="showM(${i})">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1127,7 +1320,11 @@
                         <button type="button" class="btn-del-item" title="Hapus dari perangkat ini" onclick="deleteQueueItem(event, ${i})">&#128465;</button>
                     </div>
                 </div>
-                <div style="font-size:.78rem;color:var(--mut);margin-top:3px">Kontak: ${escapeHtml(item.contact)} &bull; AO: ${escapeHtml(aoLabel)} &bull; Waktu: ${escapeHtml(item.time)}</div>
+                <div style="font-size:.78rem;color:var(--mut);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <span class="ao-badge">AO: ${escapeHtml(aoLabel)}</span>
+                    <span>Kontak: ${escapeHtml(item.contact)}</span>
+                    <span>&bull; Waktu: ${escapeHtml(item.time)}</span>
+                </div>
             </div>`;
         }).join("");
     }
@@ -1147,8 +1344,9 @@
 
         if (confirm(`Hapus riwayat penawaran [${target.lob}] untuk ${target.client} dari perangkat ini? (Data di cloud tidak terhapus)`)) {
             let localQ = JSON.parse(localStorage.getItem("kbru_q") || "[]");
-            localQ = localQ.filter(item => !(item.time === target.time && item.client === target.client));
+            localQ = localQ.filter(item => !(String(item.time) === String(target.time) && String(item.client) === String(target.client)));
             localStorage.setItem("kbru_q", JSON.stringify(localQ));
+            refreshAOSuggestions();
 
             if (activeList !== localQ) {
                 activeList.splice(index, 1);
@@ -1167,7 +1365,7 @@
 
         const dt = data.details || {};
         const cur = data.currency || dt["Mata Uang (Kurs)"] || "IDR";
-        const ao = data.ao || dt["AO Marketing"] || "-";
+        const ao = getItemAO(data);
 
         document.getElementById("mTitle").innerText = `Detail RFQ [${data.lob}] - ${data.client}`;
         let rows = `<tr><td>Waktu Pengajuan</td><td>${escapeHtml(data.time)}</td></tr>
@@ -1197,7 +1395,7 @@
         }
     }
 
-    // 4. Fitur Download Detail RFQ ke PDF & Foto PNG (Sangat Ringan / Lazy-Load)
+    // 5. Fitur Download Detail RFQ ke PDF & Foto PNG (Sangat Ringan / Lazy-Load)
     function downloadDetailPDF() {
         window.print();
     }
@@ -1215,7 +1413,6 @@
             const actionBar = document.getElementById("modalActionBar");
             const closeBtn = document.getElementById("btnCloseModalTop");
 
-            // Tampilkan kop resmi & sembunyikan tombol sementara saat difoto
             const prevMaxH = captureEl.style.maxHeight;
             const prevOverflow = captureEl.style.overflow;
             headerEl.style.display = "flex";
@@ -1264,13 +1461,14 @@
     }
 
     function clearQ() {
-        if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat antrean yang tersimpan di perangkat ini?")) {
+        if (confirm("Apakah Anda yakin ingin menghapus seluruh riwayat antrean yang tersimpan di perangkat ini? (Data di Google Sheets tidak ikut terhapus)")) {
             localStorage.removeItem("kbru_q");
+            refreshAOSuggestions();
             resetQueueView();
         }
     }
 
-    // 5. Deteksi Pintasan LOB dari URL (?lob=...)
+    // 6. Deteksi Pintasan LOB dari URL (?lob=...)
     function checkUrlLobParam() {
         const params = new URLSearchParams(window.location.search);
         const lobParam = (params.get("lob") || "").toUpperCase();
@@ -1286,6 +1484,7 @@
 
     addTransit("MOP");
     addTransit("MCI");
+    refreshAOSuggestions();
     resetQueueView();
     updateCurrencyLabels();
     checkUrlLobParam();
