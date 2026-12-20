@@ -238,8 +238,14 @@
             </div>
             <div class="form-row">
                 <div class="form-group" style="flex:1.5">
-                    <label>Nama AO / Marketing Pengaju (Ketik Manual)</label>
-                    <input type="text" id="aoMarketing" list="aoSuggestions" placeholder="Ketik nama AO Bank/Mitra atau Marketing (Kosongkan jika nasabah langsung)">
+                    <label for="aoMarketing">Nama AO / Marketing Pengaju</label>
+                    <select id="aoMarketing">
+                        <option value="-">-- Nasabah Langsung / Tanpa AO --</option>
+                        <option value="Soviyanti Soda (SVS)">Soviyanti Soda (SVS)</option>
+                        <option value="Shelly Octaviani (SLC)">Shelly Octaviani (SLC)</option>
+                        <option value="Valentino Wullur (VLW)">Valentino Wullur (VLW)</option>
+                        <option value="Angelika Brigita (NGL)">Angelika Brigita (NGL)</option>
+                    </select>
                 </div>
                 <div class="form-group" style="max-width:220px;">
                     <label>Mata Uang (Kurs) *</label>
@@ -418,7 +424,13 @@
                 <input type="text" id="syncQuery" class="sync-input" placeholder="Ketik beberapa angka awal WA atau huruf awal nama..." oninput="handleLiveSearchInput()" onkeydown="handleSearchKeydown(event)">
             </div>
             <div class="sync-row">
-                <input type="text" id="aoFilterQuery" class="sync-input" list="aoSuggestions" placeholder="Filter AO Marketing (opsional, ketik nama AO)..." oninput="handleLiveSearchInput()" onkeydown="handleSearchKeydown(event)">
+                <select id="aoFilterQuery" class="sync-mode sync-input" onchange="handleLiveSearchInput()">
+                    <option value="">Filter AO: Semua AO Marketing</option>
+                    <option value="Soviyanti Soda (SVS)">Soviyanti Soda (SVS)</option>
+                    <option value="Shelly Octaviani (SLC)">Shelly Octaviani (SLC)</option>
+                    <option value="Valentino Wullur (VLW)">Valentino Wullur (VLW)</option>
+                    <option value="Angelika Brigita (NGL)">Angelika Brigita (NGL)</option>
+                </select>
                 <select id="sortOrder" class="sync-mode" onchange="applyCurrentSortOnly()">
                     <option value="ao_asc">Urutkan: AO Marketing (A-Z)</option>
                     <option value="newest">Urutkan: Terbaru</option>
@@ -1005,8 +1017,20 @@
         document.getElementById("clientName").value = item.client || "";
         document.getElementById("clientPhone").value = item.contact || "";
         document.getElementById("clientEmail").value = item.email && item.email !== "-" ? item.email : "";
+        const aoSel = document.getElementById("aoMarketing");
         const savedAO = getItemAO(item);
-        document.getElementById("aoMarketing").value = savedAO !== "-" ? savedAO : "";
+        if (savedAO && savedAO !== "-") {
+            const exists = Array.from(aoSel.options).some(opt => opt.value === savedAO);
+            if (!exists) {
+                const opt = document.createElement("option");
+                opt.value = savedAO;
+                opt.text = savedAO + " (Data Lama)";
+                aoSel.appendChild(opt);
+            }
+            aoSel.value = savedAO;
+        } else {
+            aoSel.value = "-";
+        }
         document.getElementById("notes").value = (item.notes || "").replace(/\[REVISI dari pengajuan:.*?\]\s*/g, '');
 
         if (item.lob === "PAR") {
