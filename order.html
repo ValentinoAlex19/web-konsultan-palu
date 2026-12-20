@@ -517,15 +517,16 @@
         })[m]);
     }
 
-    // Normalisasi awalan nomor WA (628... disamakan dengan 08... untuk pencarian)
+    // Normalisasi awalan nomor WA (812..., 0812..., dan 62812... disamakan menjadi 0812...)
     function normalizePhonePrefix(phoneStr) {
         let digits = String(phoneStr || "").replace(/[^0-9]/g, '');
         if (digits.startsWith("62")) {
             digits = "0" + digits.slice(2);
+        } else if (digits.startsWith("8")) {
+            digits = "0" + digits;
         }
         return digits;
     }
-
     function getItemAO(item) {
         const ao = item?.ao || (item?.details && item.details["AO Marketing"]) || "-";
         return String(ao).trim() || "-";
@@ -1120,6 +1121,7 @@
         const lowerQuery = cleanQuery.toLowerCase();
         const normQueryPhone = normalizePhonePrefix(cleanQuery);
         const lowerAO = String(aoFilter || "").trim().toLowerCase();
+        const baseAO = lowerAO.replace(/\s*\(.*?\)\s*/g, "").trim();
 
         return list.filter(item => {
             let matchQuery = true;
@@ -1129,14 +1131,14 @@
                     matchQuery = normQueryPhone.length > 0 && normItemPhone.startsWith(normQueryPhone);
                 } else {
                     const clientLower = String(item.client || "").trim().toLowerCase();
-                    matchQuery = clientLower.startsWith(lowerQuery);
+                    matchQuery = clientLower.includes(lowerQuery);
                 }
             }
 
             let matchAO = true;
             if (lowerAO !== "") {
                 const itemAO = getItemAO(item).toLowerCase();
-                matchAO = itemAO.includes(lowerAO);
+                matchAO = itemAO.includes(lowerAO) || (baseAO !== "" && itemAO.includes(baseAO));
             }
 
             return matchQuery && matchAO;
